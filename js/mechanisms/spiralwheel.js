@@ -37,7 +37,7 @@ const rimHalf = (r) => RIM_HALF_IN + (RIM_HALF_OUT - RIM_HALF_IN) * clamp01((r -
 const H = 0.14;                // step height (4.8 cm)
 const LEAD = 0.28;             // radius gained per wheel turn along one spiral (9.5 cm)
 const STARTS = 2;              // interleaved spirals
-const T = 0.04;                // ridge radial thickness
+const T = 6 / 10 / U_CM;        // ridge radial thickness: 6 mm, the strength/weight balance in physics_check.py [14]
 const LIP = 0.01;              // support lip hangs this far past the ridge's underside (3.4 mm)
 const LIP_W = 0.01;            // support lip width at the ridge tip
 const K = 0.09;                // extra stick-out per unit of radius towards the hub (4.3 mm per groove)
