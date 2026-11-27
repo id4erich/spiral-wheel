@@ -11,6 +11,11 @@
    - a support lip at each ridge tip that rests on the flat step top instead of the sharp corner
    - stick-out kept at 6.8 mm or more out to the tyre, tapering to 4 mm only in the last 1 cm
    - spiral trimmed to r >= 18.7 cm: the inner part never meets a step under ~6 cm
+   Deep-rim version: the spokes stay as they are. The ridges are moulded onto the sidewalls of a
+   68 mm deep rim (r 23.8-30.6 cm) and continue as rubber lugs on the tyre sidewall (outer 3.4 cm).
+   A ridge is only needed down to R - step - groove gap (24.5 cm for a 4.8 cm step), so the rim covers
+   it. The stick-out slope drops from 0.3 to 0.09: the ridge above the corner only has to reach ~4 mm
+   further than the one below it, one groove (4.75 cm) further out. Disc brake: rim brakes cannot work.
 
    Driver variable theta = wheel rotation in degrees. One cycle = 720 (two wheel turns):
    approach the step, engage, climb, mount, ride off the end ramp and steer back.
@@ -25,19 +30,21 @@ import { HUES, D2R, mod, clamp01, smooth } from '../kit.js';
 const U_CM = 34;
 const R = 1.0;                 // tread radius
 const TW = 0.05;               // tyre half width
-const DISC = 0.035;            // side cover plane, from the wheel mid-plane
+const RIM_OUT = 0.9;           // rim edge under the tyre (30.6 cm)
+const RIM_IN = 0.7;            // spoke bed of the 68 mm deep rim (23.8 cm)
+const RIM_HALF_OUT = 0.041, RIM_HALF_IN = 0.03;   // rim half widths at the tyre and at the spoke bed
+const rimHalf = (r) => RIM_HALF_IN + (RIM_HALF_OUT - RIM_HALF_IN) * clamp01((r - RIM_IN) / (RIM_OUT - RIM_IN));
 const H = 0.14;                // step height (4.8 cm)
 const LEAD = 0.28;             // radius gained per wheel turn along one spiral (9.5 cm)
 const STARTS = 2;              // interleaved spirals
 const T = 0.04;                // ridge radial thickness
 const LIP = 0.01;              // support lip hangs this far past the ridge's underside (3.4 mm)
 const LIP_W = 0.01;            // support lip width at the ridge tip
-const K = 0.3;                 // ridge stick-out per unit of radius towards the hub
-const E_MAX = 0.17;            // stick-out cap near the hub
+const K = 0.09;                // extra stick-out per unit of radius towards the hub (4.3 mm per groove)
 const E_HOLD = 0.02;           // stick-out kept out to the tyre zone (6.8 mm)
 const E_END = 0.012;           // stick-out at the very end, on the tyre shoulder (4 mm)
 const TAPER = 0.03;            // the last 1 cm of radius tapers from E_HOLD to E_END
-const R_IN = 0.55;             // spiral starts here (18.7 cm)
+const R_IN = 0.72;             // spiral starts on the rim here (24.5 cm = R - step - groove gap)
 const R_END = R - T / 2 - LIP; // spiral ends with its lip flush with the tread
 const CYCLE = 720;
 const TH_CONTACT = 100;        // side of the wheel reaches the step
@@ -58,8 +65,9 @@ const TH_BACK0 = 610, TH_BACK1 = 642;                  // steer back into the la
 const rOf = (a, j = 0) => R_END - LEAD * (A_END[j] - a) / (2 * Math.PI);   // spiral j's radius at wheel-frame angle a
 const onSpiral = (a, j = 0) => a >= A_END[j] - A_LEN && a <= A_END[j];
 function stick(r) {            // how far the ridge tip sticks out past the tyre
-  const cone = Math.min(E_MAX, Math.max(E_HOLD, K * (R - r)));
-  return cone + (E_END - cone) * clamp01((r - (R_END - TAPER)) / TAPER);
+  const rT = R_END - TAPER;
+  const cone = E_HOLD + K * Math.max(0, rT - r);
+  return cone + (E_END - cone) * clamp01((r - rT) / TAPER);
 }
 const road = (phi) => R * phi * D2R;                                    // road position of the wheel this cycle
 
@@ -161,10 +169,10 @@ export default {
   meta: {
     pageTitle: '나선 돌기 바퀴는 어떻게 단차를 넘을까',
     fig: 'Fig. 01',
-    caption: '자전거 바퀴 · 옆면 나선 돌기 · 세로 단차 극복',
+    caption: '자전거 바퀴 · 딥 림 일체형 나선 돌기 · 세로 단차 극복',
     title: '<em>나선 돌기</em>로 세로 단차를 넘는 바퀴',
-    lede: '도로와 나란한 단차에 바퀴 옆면이 끼면 자전거는 넘어지기 쉽습니다. 옆면의 나선 돌기가 단차 모서리를 물고, 바퀴가 구르는 힘으로 바퀴를 단차 위로 올립니다. 물리 검토를 반영해 나선을 두 줄로 감고 돌기 끝에 받침 립을 달았습니다.',
-    titleBlock: { title: '나선 돌기 바퀴 (개선안)', dwg: 'BW-SPR-002', scale: 'NTS' },
+    lede: '도로와 나란한 단차에 바퀴 옆면이 끼면 넘어지기 쉽습니다. 딥 림과 타이어 옆면에 이어진 나선 돌기가 단차 모서리를 물고, 바퀴가 구르는 힘으로 바퀴를 단차 위로 올립니다.',
+    titleBlock: { title: '나선 돌기 바퀴 (딥 림 일체형)', dwg: 'BW-SPR-003', scale: 'NTS' },
     alt: '옆면에 나선 돌기가 있는 자전거 바퀴가 세로 단차를 타고 오르는 3D 모델',
     layout: 'sheet',
   },
@@ -174,11 +182,11 @@ export default {
     { name: '단차에 끼임', nick: '끼임', list: '끼임', short: '끼임', key: '옆면 접촉', color: C.trap,
       text: '바퀴가 도로와 나란한 단차 쪽으로 밀려 옆면이 단차 모서리에 닿습니다. 보통 바퀴라면 모서리가 옆으로만 밀 뿐 위로 올려 주지 못해서, 타이어가 미끄러지며 넘어지기 쉽습니다. 이 바퀴는 나선이 두 줄이라 반 바퀴마다 돌기 사이 홈이 돌아오고, 모서리가 그 홈으로 들어갑니다.' },
     { name: '맞물림', nick: '물기', list: '맞물림', short: '맞물림', key: '돌기가 내려옴', color: C.engage,
-      text: '바퀴가 구르면 맨 아래에 오는 나선의 반지름이 커져서, 모서리 위에 있던 돌기가 내려와 단차에 얹힙니다. 돌기는 중심 쪽일수록 더 튀어나와 있어 아래쪽 돌기보다 단차 위로 더 덮입니다. 돌기 끝의 받침 립은 평평한 단차 윗면에 얹혀 하중을 받습니다. 아랫면을 비스듬히 깎는 방식도 계산해 봤지만 볼록한 모서리에서는 돌기 끝만 닿아 효과가 없어서, 대신 덮는 폭을 모서리 둥글기(약 3 mm)보다 넓게 유지합니다.' },
+      text: '바퀴가 구르면 맨 아래 나선의 반지름이 커져서, 모서리 위의 돌기가 내려와 단차에 얹힙니다. 돌기는 중심 쪽으로 한 홈마다 약 4 mm씩 더 튀어나와 아래쪽 돌기보다 단차 위로 더 덮입니다. 비스듬한 아랫면은 볼록한 모서리에서 효과가 없어서, 덮는 폭을 모서리 둥글기(약 3 mm)보다 넓게 유지합니다.' },
     { name: '상승', nick: '들기', list: '상승', short: '상승', key: '바퀴가 올라감', color: C.climb,
       text: '돌기가 모서리에 걸린 채로 바퀴가 계속 구릅니다. 나선은 회전을 바깥쪽 움직임으로 바꾸는 캠이라, 한 바퀴에 약 9.5 cm씩 바퀴 중심이 올라가 4.8 cm 단차를 반 바퀴 남짓에 넘습니다. 돌출을 타이어 근처까지 약 7 mm 이상 유지해서 끝까지 모서리를 놓치지 않고, 필요한 마찰계수는 0.05 정도라 젖은 노면에서도 충분합니다.' },
     { name: '올라탐', nick: '안착', list: '올라탐', short: '올라탐', key: '단차 위 주행', color: C.ride,
-      text: '나선 끝(타이어 옆면에 고무로 성형하는 부분)이 모서리를 지나면 타이어 바닥이 단차 윗면 높이에 있고, 바퀴는 옆으로 옮겨 단차 위를 달립니다. 끝부분 돌출은 4 mm로 줄였지만 코너에서 30°보다 많이 기울이면 노면에 닿을 수 있어 실물 확인이 필요합니다. 경사로에서 내려와 차선으로 돌아가면 같은 과정이 반복됩니다.' },
+      text: '나선 끝(림을 지나 타이어 옆면 고무 돌기로 이어진 부분)이 모서리를 지나면 타이어 바닥이 단차 윗면 높이에 있고, 바퀴는 옆으로 옮겨 단차 위를 달립니다. 끝부분 돌출은 4 mm로 줄였지만 코너에서 30°보다 많이 기울이면 노면에 닿을 수 있어 실물 확인이 필요합니다. 경사로에서 내려와 차선으로 돌아가면 같은 과정이 반복됩니다.' },
   ],
   bounds: () => [0, TH_CONTACT, TH_ENGAGE, TH_TOP],
   instances: { count: 1, label: '바퀴', short: '바퀴', offset: [0] },
@@ -202,7 +210,7 @@ export default {
     note: '드래그하면 두 바퀴 회전 동안의 과정을 앞뒤로 볼 수 있습니다. 빨간 구간에서 바퀴가 단차 높이만큼 올라갑니다.',
     markers: [{ at: TH_ENGAGE, kind: 'tick' }, { at: TH_TOP, kind: 'tick' }],
   },
-  layers: [{ key: 'covers', label: '옆 커버', on: true }, { key: 'forces', label: '힘 화살표', on: true }],
+  layers: [{ key: 'ridges', label: '나선 돌기', on: true }, { key: 'forces', label: '힘 화살표', on: true }],
   view: { target: [0.05, 0.95, -0.15], dir: [1.15, 0.62, -2.1], radius: 1.55, radiusFigure: 1.5, radiusCompact: 1.8,
     minDist: 3, maxDist: 25, box: [[-1.25, 0, -0.75], [1.25, 2.2, 0.75]] },
   compactCallouts: [1, 2, 3, 5],
@@ -244,11 +252,10 @@ export default {
     wheelPos.add(wheel);
     const TT = TW;
     wheel.add(part(new THREE.TorusGeometry(R - TT, TT, 16, 140), M.rubber, { edges: false }));
-    wheel.add(part(new THREE.TorusGeometry(R - 2 * TT - 0.02, 0.025, 8, 120), M.steel, { edges: false }));
     wheel.add(part(zCyl(0.07, 0.26, 24), M.steel));
     const spokes = [];
     for (let k = 0; k < 24; k++) {
-      const a = (k / 24) * Math.PI * 2, rr = R - 2 * TT - 0.03;
+      const a = (k / 24) * Math.PI * 2, rr = RIM_IN - 0.005;
       spokes.push(V(0, 0, k % 2 ? 0.11 : -0.11), V(Math.cos(a) * rr, Math.sin(a) * rr, 0));
     }
     wheel.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(spokes), lineMat));
@@ -256,29 +263,31 @@ export default {
     mark.position.z = -TW - 0.002;
     wheel.add(mark);
 
-    // side covers that carry the ridges: translucent so the spokes show
-    const coverMat = M.glass.clone();
-    coverMat.side = THREE.DoubleSide;
-    const covers = new THREE.Group();
-    wheel.add(covers);
-    [-1, 1].forEach((side) => {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, R - 2 * TT, 96, 1), coverMat);
-      ring.position.z = side * DISC;
-      covers.add(ring);
-      const rimLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
-        Array.from({ length: 96 }, (_, k) => V(Math.cos(k / 96 * Math.PI * 2) * 0.12, Math.sin(k / 96 * Math.PI * 2) * 0.12, side * DISC))), lineMat);
-      covers.add(rimLine);
-    });
+    // a closed (radius, sideways) outline turned about the axle
+    const turned = (pts, seg = 140) => new THREE.LatheGeometry([...pts, pts[0]].map(([r, zz]) => new THREE.Vector2(r, zz)), seg).rotateX(Math.PI / 2);
+    // 68 mm deep rim: the ridges are moulded onto its sidewalls
+    const rimGroup = new THREE.Group();
+    wheel.add(rimGroup);
+    rimGroup.add(part(turned([[RIM_IN, -RIM_HALF_IN], [RIM_OUT, -RIM_HALF_OUT], [RIM_OUT, RIM_HALF_OUT], [RIM_IN, RIM_HALF_IN]]), M.steel));
+    // disc brake rotor on the left of the hub: the rim sidewall carries ridges, so no rim brake
+    const rotor = part(turned([[0.17, -0.004], [0.235, -0.004], [0.235, 0.004], [0.17, 0.004]], 72), M.dark);
+    rotor.position.z = -0.125;
+    wheel.add(rotor);
+    const spider = [];
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; spider.push(V(Math.cos(a) * 0.07, Math.sin(a) * 0.07, -0.125), V(Math.cos(a) * 0.175, Math.sin(a) * 0.175, -0.125)); }
+    wheel.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(spider), lineMat));
 
     // spiral ridge: an L-shaped section swept along each spiral. In (radius, sideways) it runs from the
     // cover out to the tip, and the support lip hangs past the underside at the tip.
     const profile = (r) => {
       const ri = r - T / 2, ro = r + T / 2, zt = TW + stick(r), zl = zt - LIP_W;
-      return [[ri, DISC], [ro, DISC], [ro, zl], [ro + LIP, zl], [ro + LIP, zt], [ri, zt]];
+      const zb = r < RIM_OUT ? rimHalf(r) - 0.003 : Math.sqrt(Math.max(0, TT * TT - (r - (R - TT)) ** 2)) - 0.004;
+      return [[ri, zb], [ro, zb], [ro, zl], [ro + LIP, zl], [ro + LIP, zt], [ri, zt]];
     };
     const CAPS = [[0, 1, 2], [0, 2, 5], [2, 3, 4], [2, 4, 5]];
-    function ridgeGeometry(side, j) {
-      const N = 360, pos = [];
+    const angleAt = (r, j) => A_END[j] - (R_END - r) / LEAD * 2 * Math.PI;
+    function ridgeGeometry(side, j, rLo, rHi) {
+      const pos = [];
       const P3 = (a, q) => V(Math.cos(a) * q[0], Math.sin(a) * q[0], side * q[1]);
       const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nrm = new THREE.Vector3();
       const tri = (v0, v1, v2, hint) => {   // keep every face pointing outward
@@ -286,7 +295,8 @@ export default {
         const vs = nrm.dot(hint) < 0 ? [v0, v2, v1] : [v0, v1, v2];
         vs.forEach((v) => pos.push(v.x, v.y, v.z));
       };
-      const a1 = A_END[j], a0 = a1 - A_LEN;
+      const a0 = Math.max(A_END[j] - A_LEN, angleAt(rLo, j)), a1 = Math.min(A_END[j], angleAt(rHi, j));
+      const N = Math.max(24, Math.round((a1 - a0) / (2 * Math.PI) * 120));   // ~3 degrees per segment
       const probe = profile(rOf(a0, j));
       let area = 0;
       probe.forEach((q, e) => { const n = probe[(e + 1) % 6]; area += q[0] * n[1] - n[0] * q[1]; });
@@ -312,13 +322,16 @@ export default {
       g.computeVertexNormals();
       return g;
     }
-    const ridgeMat = M.alloy;
-    const ridgesL = [], ridgesR = [];
-    for (let j = 0; j < STARTS; j++) {
-      ridgesL.push(part(ridgeGeometry(-1, j), ridgeMat));
-      ridgesR.push(part(ridgeGeometry(1, j), ridgeMat));
+    // aluminium on the rim, rubber lugs on the tyre sidewall
+    const ridges = new THREE.Group();
+    wheel.add(ridges);
+    const ridgesL = [], tyreLugsL = [];
+    for (let j = 0; j < STARTS; j++) for (const side of [-1, 1]) {
+      const onRim = part(ridgeGeometry(side, j, R_IN, RIM_OUT), M.alloy);
+      const onTyre = part(ridgeGeometry(side, j, RIM_OUT, R_END), M.rubber);
+      ridges.add(onRim, onTyre);
+      if (side < 0) { ridgesL.push(onRim); tyreLugsL.push(onTyre); }
     }
-    wheel.add(...ridgesL, ...ridgesR);
     const ridgeL = ridgesL[0];
 
     /* ---------- contact marker and force arrows ---------- */
@@ -382,17 +395,19 @@ export default {
       root,
       pose,
       setLayer(key, on) {
-        if (key === 'covers') covers.visible = on;
+        if (key === 'ridges') ridges.visible = on;
         if (key === 'forces') forces.visible = on;
       },
       callouts: [
         { n: 1, name: '타이어', at: (v) => wheelPos.localToWorld(v.set(-0.68, 0.68, -TW)) },
-        { n: 2, name: '나선 돌기 (2줄)', at: (v) => { const a = A_END[0] - A_LEN * 0.6, r = rOf(a); return ridgeL.localToWorld(v.set(Math.cos(a) * r, Math.sin(a) * r, -(TW + stick(r)))); } },
+        { n: 2, name: '림 일체형 나선 돌기 (2줄)', at: (v) => { const a = angleAt(0.8, 0), r = rOf(a); return ridgeL.localToWorld(v.set(Math.cos(a) * r, Math.sin(a) * r, -(TW + stick(r)))); } },
         { n: 3, name: '단차 모서리', at: (v) => onStep(v, -0.95, 0) },
         { n: 4, name: '단차 (연석)', at: (v) => onStep(v, 0.9, -0.6) },
         { n: 5, name: '받침 립 접촉점', at: (v) => v.copy(contact) },
         { n: 6, name: '허브', at: (v) => wheelPos.localToWorld(v.set(0, 0, -0.13)) },
-        { n: 7, name: '옆 커버', at: (v) => wheelPos.localToWorld(v.set(0.25, -0.5, -DISC)) },
+        { n: 7, name: '딥 림 (높이 6.8 cm)', at: (v) => wheelPos.localToWorld(v.set(0.6, -0.42, -rimHalf(0.73))) },
+        { n: 10, name: '타이어 옆면 고무 돌기', at: (v) => { const a = angleAt(0.95, 0), r = rOf(a); return tyreLugsL[0].localToWorld(v.set(Math.cos(a) * r, Math.sin(a) * r, -(TW + stick(r)))); } },
+        { n: 11, name: '디스크 브레이크 로터', at: (v) => wheelPos.localToWorld(v.set(-0.15, -0.14, -0.125)) },
         { n: 8, name: '반대쪽 나선 (거울 대칭)', at: (v) => wheelPos.localToWorld(v.set(0, 0.92, TW + 0.01)) },
         { n: 9, name: '노면', at: (v) => v.set(0.8, 0, 1.2) },
       ],
